@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSH 免密登录快速指南 | Darren.X</title>
+    <meta name="description" content="用最简单的方式实现 SSH 免密登录，三步搞定，告别每次输入密码">
+    <link rel="shortcut icon" href="/favicon.ico?v=1627178711416">
+    <link rel="alternate" type="application/atom+xml" title="SSH 免密登录快速指南 | Darren.X - Atom Feed" href="/atom.xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles/cyberpunk.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.10.0/katex.min.css">
+    <script src="https://cdn.bootcss.com/highlight.js/9.12.0/highlight.min.js"></script>
+</head>
+<body>
+    <div class="cyber-loading" id="loading">
+        <div class="cyber-loading-text">LOADING</div>
+        <div class="cyber-loading-bar"></div>
+    </div>
+    <canvas id="matrix-canvas"></canvas>
+    <nav class="cyber-nav">
+        <a href="/" class="cyber-nav-logo">DARREN.X<span class="blink">_</span></a>
+        <div class="cyber-nav-status">
+            <span class="dot"></span>
+            <span>SYS.ONLINE</span>
+            <span id="clock"></span>
+        </div>
+        <ul class="cyber-nav-links">
+            <li><a href="/">首页</a></li>
+            <li><a href="/tag/maker">玩物</a></li>
+            <li><a href="/tag/coding">代码</a></li>
+            <li><a href="/archives">归档</a></li>
+            <li><a href="/tags">标签</a></li>
+            <li><a href="/post/about">关于</a></li>
+        </ul>
+    </nav>
+
+    <div class="cyber-page">
+        <div class="cyber-post-header">
+            <h1 class="cyber-post-title">SSH 免密登录快速指南</h1>
+            <div class="cyber-post-meta">
+                <span>2026-07-28</span>
+                <span>3 min read</span>
+                <a href="/tag/coding/" class="tag"># 代码</a>
+                <a href="/tag/linux/" class="tag"># Linux</a>
+                <a href="/tag/ssh/" class="tag"># SSH</a>
+            </div>
+        </div>
+
+        <img class="cyber-post-feature" src="/post-images/ssh-passwordless-login.svg" alt="SSH 免密登录快速指南">
+
+        <div class="cyber-post-content">
+            <h2 id="为什么需要免密登录">为什么需要免密登录</h2>
+            <p>每次 SSH 登录都要输入密码？管理多台服务器时更痛苦。配置一次免密登录，以后直接 <code>ssh user@host</code> 就能连上，省心省力。</p>
+
+            <h2 id="三步搞定">三步搞定</h2>
+
+            <h3 id="第一步-生成密钥对">第一步：生成密钥对</h3>
+            <p>在本地机器执行：</p>
+            <pre><code class="language-bash">ssh-keygen -t ed25519 -C "your_email@example.com"</code></pre>
+            <p>一路回车即可（默认保存在 <code>~/.ssh/id_ed25519</code>）。如果想更安全，设置一个 passphrase。</p>
+            <p><strong>注意</strong>：如果系统不支持 ed25519，用 RSA：</p>
+            <pre><code class="language-bash">ssh-keygen -t rsa -b 4096</code></pre>
+
+            <h3 id="第二步-复制公钥到服务器">第二步：复制公钥到服务器</h3>
+            <p>一条命令搞定：</p>
+            <pre><code class="language-bash">ssh-copy-id user@remote-server</code></pre>
+            <p>如果 SSH 端口不是默认 22：</p>
+            <pre><code class="language-bash">ssh-copy-id -p 2222 user@remote-server</code></pre>
+            <p>这条命令会把你的公钥追加到服务器的 <code>~/.ssh/authorized_keys</code> 文件。</p>
+
+            <h3 id="第三步-测试连接">第三步：测试连接</h3>
+            <pre><code class="language-bash">ssh user@remote-server</code></pre>
+            <p>如果不再提示输入密码，恭喜，配置成功！</p>
+
+            <h2 id="没有-ssh-copy-id-怎么办">没有 ssh-copy-id 怎么办</h2>
+            <p>某些系统（如 Windows、部分嵌入式设备）没有 <code>ssh-copy-id</code>，手动复制：</p>
+            <pre><code class="language-bash">cat ~/.ssh/id_ed25519.pub | ssh user@remote-server "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"</code></pre>
+            <p>或者用 scp：</p>
+            <pre><code class="language-bash">scp ~/.ssh/id_ed25519.pub user@remote-server:~/
+ssh user@remote-server "mkdir -p ~/.ssh && cat ~/id_ed25519.pub >> ~/.ssh/authorized_keys && rm ~/id_ed25519.pub && chmod 600 ~/.ssh/authorized_keys"</code></pre>
+
+            <h2 id="管理多台服务器">管理多台服务器</h2>
+            <p>编辑 <code>~/.ssh/config</code>，给服务器起别名：</p>
+            <pre><code class="language-bash"># 开发服务器
+Host dev
+    HostName 192.168.1.100
+    User deploy
+    Port 22
+    IdentityFile ~/.ssh/id_ed25519
+
+# 生产服务器
+Host prod
+    HostName 47.94.9.74
+    User root
+    Port 51990
+    IdentityFile ~/.ssh/id_ed25519</code></pre>
+            <p>配置后直接：</p>
+            <pre><code class="language-bash">ssh dev    # 连接开发服务器
+ssh prod   # 连接生产服务器</code></pre>
+
+            <h2 id="常见问题">常见问题</h2>
+
+            <h3 id="权限问题">权限问题</h3>
+            <p>SSH 对权限要求严格，确保：</p>
+            <pre><code class="language-bash"># 本地
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/id_ed25519
+chmod 644 ~/.ssh/id_ed25519.pub
+
+# 服务器
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/authorized_keys</code></pre>
+
+            <h3 id="还是提示输入密码">还是提示输入密码？</h3>
+            <p>用 <code>-v</code> 参数调试：</p>
+            <pre><code class="language-bash">ssh -v user@remote-server</code></pre>
+            <p>常见原因：</p>
+            <ul>
+                <li>服务器 <code>~/.ssh</code> 或 <code>authorized_keys</code> 权限不对</li>
+                <li>服务器 SSH 配置禁用了公钥认证（检查 <code>/etc/ssh/sshd_config</code> 中的 <code>PubkeyAuthentication yes</code>）</li>
+                <li>SELinux 问题（CentOS/RHEL）：执行 <code>restorecon -R ~/.ssh</code></li>
+            </ul>
+
+            <h3 id="密钥丢了怎么办">密钥丢了怎么办</h3>
+            <p>如果有备份，恢复 <code>~/.ssh/id_ed25519</code> 和 <code>~/.ssh/id_ed25519.pub</code>。</p>
+            <p>如果没有备份，重新生成密钥，再 <code>ssh-copy-id</code> 到所有服务器。</p>
+
+            <h2 id="安全建议">安全建议</h2>
+            <ul>
+                <li>生产环境建议给私钥设置 passphrase</li>
+                <li>禁用密码登录：服务器 <code>sshd_config</code> 设置 <code>PasswordAuthentication no</code></li>
+                <li>定期轮换密钥</li>
+                <li>不要在公共仓库提交私钥（加入 <code>.gitignore</code>）</li>
+            </ul>
+
+            <h2 id="总结">总结</h2>
+            <p>SSH 免密登录核心就三步：</p>
+            <ol>
+                <li><code>ssh-keygen</code> 生成密钥</li>
+                <li><code>ssh-copy-id</code> 复制公钥</li>
+                <li><code>ssh</code> 直接连接</li>
+            </ol>
+            <p>配置 <code>~/.ssh/config</code> 可以进一步简化，用别名代替完整的连接命令。</p>
+        </div>
+    </div>
+
+    <footer class="cyber-footer">
+        <div class="cyber-footer-ascii">
+ ██████╗ █████╗ ██████╗ ██████╗ ███████╗███╗   ██╗
+ ██╔══██╗██╔══██╗██╔══██╗██╔══██╗██╔════╝████╗  ██║
+ ██║  ██║███████║██████╔╝██████╔╝█████╗  ██╔██╗ ██║
+ ██║  ██║██╔══██║██╔══██╗██╔══██╗██╔══╝  ██║╚██╗██║
+ ██████╔╝██║  ██║██║  ██║██║  ██║███████╗██║ ╚████║
+ ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝
+        </div>
+        <p class="cyber-footer-text">
+            SYSTEM STATUS: <a href="#">ALL NODES OPERATIONAL</a> |
+            Powered by <a href="https://github.com/getgridea/gridea" target="_blank">Gridea</a> |
+            <a href="/atom.xml">RSS</a>
+        </p>
+    </footer>
+
+    <script>
+const canvas=document.getElementById('matrix-canvas'),ctx=canvas.getContext('2d');
+function resizeCanvas(){canvas.width=innerWidth;canvas.height=innerHeight}
+resizeCanvas();addEventListener('resize',resizeCanvas);
+const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%アイウエオ';const fs=14;
+let cols=Math.floor(canvas.width/fs),drops=Array(cols).fill(1);
+function draw(){ctx.fillStyle='rgba(6,6,12,0.05)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#00ff88';ctx.font=fs+'px JetBrains Mono';for(let i=0;i<drops.length;i++){ctx.fillText(chars[Math.floor(Math.random()*chars.length)],i*fs,drops[i]*fs);if(drops[i]*fs>canvas.height&&Math.random()>0.975)drops[i]=0;drops[i]++}}
+setInterval(draw,50);addEventListener('resize',()=>{cols=Math.floor(canvas.width/fs);drops=Array(cols).fill(1)});
+function updateClock(){const n=new Date();document.getElementById('clock').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0')}
+setInterval(updateClock,1000);updateClock();
+addEventListener('load',()=>{setTimeout(()=>document.getElementById('loading').classList.add('hidden'),1500)});
+hljs.initHighlightingOnLoad();
+    </script>
+</body>
+</html>

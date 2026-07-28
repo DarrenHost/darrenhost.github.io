@@ -2,7 +2,7 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
     <id>https://darrenhost.github.io</id>
     <title>Darren.X</title>
-    <updated>2026-05-05T00:00:00.000Z</updated>
+    <updated>2026-07-28T00:00:00.000Z</updated>
     <generator>https://github.com/jpmonette/feed</generator>
     <link rel="alternate" href="https://darrenhost.github.io"/>
     <link rel="self" href="https://darrenhost.github.io/atom.xml"/>
@@ -10,6 +10,23 @@
     <logo>https://darrenhost.github.io/images/avatar.png</logo>
     <icon>https://darrenhost.github.io/favicon.ico</icon>
     <rights>All rights reserved 2021, Darren.X</rights>
+    <entry>
+        <title type="html"><![CDATA[SSH 免密登录快速指南]]></title>
+        <id>https://darrenhost.github.io/post/ssh-passwordless-login/</id>
+        <link href="https://darrenhost.github.io/post/ssh-passwordless-login/">
+        </link>
+        <updated>2026-07-28T00:00:00.000Z</updated>
+        <content type="html"><![CDATA[<p>用最简单的方式实现 SSH 免密登录，三步搞定，告别每次输入密码。</p>
+<h2 id="三步搞定">三步搞定</h2>
+<h3 id="第一步-生成密钥对">第一步：生成密钥对</h3>
+<pre><code class="language-bash">ssh-keygen -t ed25519 -C "your_email@example.com"</code></pre>
+<h3 id="第二步-复制公钥到服务器">第二步：复制公钥到服务器</h3>
+<pre><code class="language-bash">ssh-copy-id user@remote-server</code></pre>
+<h3 id="第三步-测试连接">第三步：测试连接</h3>
+<pre><code class="language-bash">ssh user@remote-server</code></pre>
+<p>完整文章请访问：<a href="https://darrenhost.github.io/post/ssh-passwordless-login/">SSH 免密登录快速指南</a></p>
+]]></content>
+    </entry>
     <entry>
         <title type="html"><![CDATA[Hermes Agent + Open Design 安装使用说明]]></title>
         <id>https://darrenhost.github.io/post/hermes-agent-open-design-install/</id>
