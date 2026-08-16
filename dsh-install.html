@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepSeek Harness 安装</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", system-ui, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #12214d 0%, #0a0d14 60%, #080b10 100%);
+    color: #e6e9f0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card {
+    width: 440px;
+    max-width: 92vw;
+    background: rgba(20, 26, 40, .82);
+    border: 1px solid rgba(90, 120, 220, .35);
+    border-radius: 16px;
+    padding: 40px 36px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .logo {
+    width: 84px; height: 84px;
+    margin: 0 auto 18px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #4d7cff, #7a5cff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; font-weight: 700; color: #fff;
+    box-shadow: 0 8px 24px rgba(90,120,255,.35);
+  }
+  h1 { font-size: 20px; margin-bottom: 8px; letter-spacing: .5px; }
+  .sub { color: #9aa4bd; font-size: 13px; margin-bottom: 28px; line-height: 1.7; }
+  .btn {
+    width: 100%;
+    padding: 13px 0;
+    border: none; border-radius: 10px;
+    background: linear-gradient(135deg, #3d6bff, #6a4dff);
+    color: #fff; font-size: 16px; cursor: pointer;
+    transition: transform .12s, box-shadow .12s;
+    box-shadow: 0 6px 18px rgba(70,100,255,.35);
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(70,100,255,.45); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+  .hint { margin-top: 18px; font-size: 12px; color: #6b7590; }
+  .spinner {
+    display: none;
+    width: 26px; height: 26px;
+    margin: 18px auto 0;
+    border: 3px solid rgba(255,255,255,.15);
+    border-top-color: #5a8bff;
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  .spinner.on { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .waiting { display: none; margin-top: 14px; font-size: 13px; color: #9aa4bd; }
+  .waiting.on { display: block; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">D</div>
+    <h1>DeepSeek Harness</h1>
+    <div class="sub">本地 AI Agent 工作台<br/>需要约 100MB 下载，安装后即可随时使用</div>
+    <button id="installBtn" class="btn">一键安装</button>
+    <div id="spinner" class="spinner"></div>
+    <div id="waiting" class="waiting">正在安装…请在应用窗口内查看进度<br/>完成后将自动进入工作台</div>
+    <div class="hint" id="hint">如果在普通浏览器中打开，请在 XTools 内使用一键安装</div>
+  </div>
+
+<script>
+(function () {
+  // 探测 127.0.0.1 上的 DSH 服务（no-cors 只能知道“有响应/无响应”）
+  var PORTS = [3080, 3081, 3082, 3083, 3084, 3085];
+
+  function probe(url) {
+    return new Promise(function (resolve) {
+      try {
+        fetch(url, { mode: 'no-cors', signal: AbortSignal.timeout(1200) })
+          .then(function () { resolve(true); })
+          .catch(function () { resolve(false); });
+      } catch (e) { resolve(false); }
+    });
+  }
+
+  function findDsh() {
+    return PORTS.reduce(function (chain, p) {
+      return chain.then(function (found) {
+        if (found) return found;
+        return probe('http://127.0.0.1:' + p + '/').then(function (up) {
+          return up ? p : null;
+        });
+      });
+    }, Promise.resolve(null));
+  }
+
+  var btn = document.getElementById('installBtn');
+  var spinner = document.getElementById('spinner');
+  var waiting = document.getElementById('waiting');
+  var hint = document.getElementById('hint');
+
+  // 已安装/已运行 → 直接进入 WebUI
+  findDsh().then(function (port) {
+    if (port) location.href = 'http://127.0.0.1:' + port + '/';
+  });
+
+  btn.addEventListener('click', function () {
+    btn.disabled = true;
+    spinner.classList.add('on');
+    waiting.classList.add('on');
+    hint.style.display = 'none';
+    // 通知 XTools 主进程执行安装（应用内会被 will-navigate 拦截）
+    location.href = 'dsh://install';
+    // 等待安装完成，探测到服务后自动跳转
+    var timer = setInterval(function () {
+      findDsh().then(function (port) {
+        if (port) {
+          clearInterval(timer);
+          location.href = 'http://127.0.0.1:' + port + '/';
+        }
+      });
+    }, 2000);
+  });
+})();
+</script>
+</body>
+</html>
