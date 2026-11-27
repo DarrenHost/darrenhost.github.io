@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>健身房场景客户需求池 · Gym Requirements Pool</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --panel:#ffffff; --ink:#1f2430; --muted:#6b7280; --line:#e4e8ef;
+    --brand:#3d5afe; --brand-dark:#2c3fb5; --accent:#0ea5a4; --danger:#e5484d;
+    --ok:#16855a; --warn:#b7791f; --shadow:0 1px 3px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+  a{color:var(--brand)}
+  .top{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;padding:22px 36px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+  .top h1{font-size:20px;margin:0;letter-spacing:.3px}
+  .top .sub{font-size:12px;color:#aab4d4;margin-top:4px}
+  .top-actions{display:flex;gap:10px;align-items:center}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;transition:.15s}
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-dark);color:#fff}
+  .btn.ghost{background:transparent;border-color:rgba(255,255,255,.28);color:#fff}
+  .btn.ghost:hover{border-color:#fff;color:#fff}
+  .btn.mini{padding:3px 9px;font-size:12px;border-radius:6px}
+  .btn.danger{color:var(--danger)}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 36px 60px}
+  .layout{display:grid;grid-template-columns:1fr;gap:24px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:22px;overflow:hidden}
+  .card-hd{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .card-hd h2{font-size:15px;margin:0;font-weight:700}
+  .card-hd .hint{font-size:12px;color:var(--muted)}
+  .card-bd{padding:22px}
+  .section-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--brand);background:#eef1ff;padding:3px 10px;border-radius:20px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+  @media(max-width:700px){.grid{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field.full{grid-column:1/-1}
+  .field label{font-size:12px;font-weight:600;color:#374151;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .field label .en{font-weight:400;color:#9aa1ae}
+  .field label .req{color:var(--danger)}
+  .ctl-row{display:flex;gap:6px;align-items:center;min-width:0}
+  input,select,textarea{width:100%;border:1px solid #d8dde6;background:#fff;border-radius:8px;padding:9px 11px;font:inherit;font-size:13px;color:var(--ink);outline:none;transition:.15s}
+  input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(61,90,254,.12)}
+  input[readonly]{background:#f7f8fb;color:var(--muted)}
+  textarea{resize:vertical;min-height:74px;line-height:1.6}
+  .opt-btn{flex:0 0 auto;border:1px solid #d8dde6;background:#f8f9fc;color:var(--brand);border-radius:8px;height:36px;padding:0 9px;cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap}
+  .opt-btn:hover{background:#eef1ff;border-color:var(--brand)}
+  .form-foot{display:flex;justify-content:flex-end;gap:10px;align-items:center;margin-top:22px;padding-top:18px;border-top:1px dashed var(--line)}
+  .form-foot .note{margin-right:auto;font-size:12px;color:var(--muted)}
+  .stat-row{display:flex;gap:10px;margin-bottom:16px}
+  .stat{flex:1;background:#f7f8fc;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:22px;color:var(--brand);line-height:1.2}
+  .stat span{font-size:11px;color:var(--muted)}
+  .rec{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:9px;cursor:pointer;background:#fff;transition:.15s}
+  .rec:hover{border-color:var(--brand);background:#fafbff}
+  .rec .r1{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+  .rec .r1 b{color:var(--brand);font-size:12px}
+  .rec .r2{font-weight:600;font-size:13px;margin:3px 0;line-height:1.4}
+  .rec .r3{font-size:11px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:#eef1ff;color:var(--brand);padding:1px 7px;border-radius:10px}
+  .pill.p0{background:#ffe9e9;color:#c0392b}.pill.p1{background:#fff1e3;color:#b45309}
+  .pill.p2{background:#e8f5f1;color:#16745a}.pill.p3{background:#eef1f6;color:#6b7280}
+  .empty{text-align:center;padding:30px 10px;color:var(--muted);font-size:13px}
+  .overlay{position:fixed;inset:0;background:rgba(16,24,40,.5);display:none;align-items:center;justify-content:center;z-index:99;padding:20px}
+  .overlay.active{display:flex}
+  .modal{background:#fff;border-radius:14px;width:100%;max-width:620px;max-height:86vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+  .modal-hd{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .modal-hd h3{margin:0;font-size:16px}
+  .modal-bd{padding:22px}
+  .modal-ft{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+  .tab{border:1px solid var(--line);background:#fff;color:var(--muted);padding:5px 11px;border-radius:18px;cursor:pointer;font-size:12px;font-weight:600}
+  .tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .opt-item{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .opt-item input{flex:1}
+  .opt-note{font-size:12px;color:var(--muted);margin:12px 0 0;line-height:1.6}
+  .detail-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+  @media(max-width:700px){.detail-list{grid-template-columns:1fr}}
+  .detail-list div{min-width:0}
+  .detail-list dt{font-size:11px;color:var(--muted);margin-bottom:2px}
+  .detail-list dd{margin:0;font-size:13px;word-break:break-word;white-space:pre-wrap}
+  .toast{position:fixed;right:24px;bottom:24px;background:#1f2430;color:#fff;padding:12px 18px;border-radius:9px;box-shadow:0 12px 30px rgba(0,0,0,.25);z-index:200;font-size:13px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.25s;max-width:420px}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.err{background:#a52126}
+  .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#94a3b8;margin-right:6px}
+  .status-dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(22,133,90,.14)}
+  .status-dot.off{background:var(--danger)}
+  .loading{color:var(--muted);font-size:12px}
+  .nav-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:22px}
+  .nav-tab{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);padding:10px 20px;cursor:pointer;font-size:14px;font-weight:600;margin-bottom:-1px}
+  .nav-tab:hover{color:var(--brand)}
+  .nav-tab.on{color:var(--brand);border-bottom-color:var(--brand)}
+  .nav-tab .badge{display:inline-block;background:#eef1ff;color:var(--brand);border-radius:10px;padding:0 7px;font-size:11px;margin-left:5px}
+  .req-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:12px;transition:.15s}
+  .req-card:hover{border-color:#c9d2ff;box-shadow:var(--shadow)}
+  .rc-top{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px;color:var(--muted)}
+  .rc-top b{color:var(--brand);font-size:13px}
+  .rc-title{font-size:15px;font-weight:700;margin:8px 0 6px;cursor:pointer;line-height:1.5}
+  .rc-title:hover{color:var(--brand)}
+  .rc-meta{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .rc-bot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+  .rec-btn{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:8px;padding:7px 20px;cursor:pointer;font-size:13px;font-weight:700;transition:.15s}
+  .rec-btn:hover:not(:disabled){background:var(--brand-dark)}
+  .rec-btn.done{background:#f1f5f9;border-color:#d8dde6;color:var(--muted);cursor:not-allowed}
+  .rec-stat{font-size:12px;color:var(--muted)}
+  .rec-stat b{color:var(--brand);font-size:16px}
+  .ip-line{background:#f7f8fc;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:12px;color:var(--muted);margin-bottom:16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>健身房场景客户需求池 <span style="opacity:.45">/</span> <span style="font-weight:400;font-size:16px">Gym Scenario Requirements Pool</span></h1>
+    <div class="sub">需求收集 · 选项可编辑 · 数据存储于 FreeDB</div>
+  </div>
+  <div class="top-actions">
+    <span class="loading" id="apiStatus"><span class="status-dot"></span>连接中…</span>
+    <button class="btn ghost" onclick="openOptions('source')">⚙ 选项配置</button>
+    <button class="btn ghost" onclick="loadRecords()">↻ 刷新记录</button>
+  </div>
+</div>
+
+<div class="wrap">
+<div class="nav-tabs">
+  <button class="nav-tab on" id="tabForm" onclick="switchPage('form')">填写需求</button>
+  <button class="nav-tab" id="tabList" onclick="switchPage('list')">需求池 <span class="badge" id="listBadge">0</span></button>
+</div>
+<div id="pageForm">
+<div class="layout">
+  <div>
+    <form class="card" id="reqForm" onsubmit="submitForm(event)">
+      <div class="card-hd">
+        <h2>填写新需求 <span class="hint" style="font-weight:400;margin-left:8px">New Requirement</span></h2>
+        <span class="hint">编号 <b id="idPreview" style="color:var(--brand)">—</b></span>
+      </div>
+      <div class="card-bd">
+        <div class="section-tag">① 客户信息 · CUSTOMER</div>
+        <div class="grid" id="gridCustomer"></div>
+
+        <div class="section-tag" style="margin-top:26px">② 需求标题与分类 · REQUIREMENT</div>
+        <div class="grid" id="gridRequirement"></div>
+
+        <div class="section-tag" style="margin-top:26px">③ 使用场景与目标用户 · USAGE</div>
+        <div class="grid" id="gridUsage"></div>
+
+        <div class="section-tag" style="margin-top:26px">④ 原因与期望 · REASON &amp; OUTCOME</div>
+        <div class="grid" id="gridOutcome"></div>
+
+        <div class="section-tag" style="margin-top:26px">⑤ 评估与提交 · PRIORITY &amp; SUBMIT</div>
+        <div class="grid" id="gridSubmit"></div>
+
+        <div class="form-foot">
+          <span class="note">带 <b style="color:var(--danger)">*</b> 为必填；下拉选项均可点击 ⚙ 自行增删</span>
+          <button type="button" class="btn" onclick="resetForm()">重置</button>
+          <button type="submit" class="btn primary" id="submitBtn">提交需求</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  </div>
+</div>
+
+<div id="pageList" style="display:none">
+  <div class="card">
+    <div class="card-hd">
+      <h2>需求池 <span class="hint" style="font-weight:400;margin-left:8px">Requirements Pool</span></h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="listSort" onchange="renderListPage()" style="width:auto;padding:6px 10px">
+          <option value="hot">按推荐数排序</option>
+          <option value="new">按提交时间排序</option>
+          <option value="urgent">按急迫性排序</option>
+        </select>
+        <button class="btn mini" onclick="loadAll(true)">刷新</button>
+      </div>
+    </div>
+    <div class="card-bd">
+      <div class="ip-line">
+        <span id="ipInfo">正在识别访问 IP…</span>
+        <span>每个 IP 对同一需求限推荐 1 次</span>
+      </div>
+      <div id="listBody"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="overlay" id="optOverlay">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="optTitle">选项配置</h3>
+      <button class="btn mini" onclick="closeOverlay('optOverlay')">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="tabs" id="optTabs"></div>
+      <div id="optEditor"></div>
+      <p class="opt-note">修改后点击「保存到 FreeDB」，所有打开此页面的终端下次加载即使用新选项。删除选项不影响已提交的历史记录。</p>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeOverlay('optOverlay')">取消</button>
+      <button class="btn primary" onclick="saveOptions()">保存到 FreeDB</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="detailOverlay">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="detailTitle">需求详情</h3>
+      <button class="btn mini" onclick="closeOverlay('detailOverlay')">✕</button>
+    </div>
+    <div class="modal-bd"><dl class="detail-list" id="detailBody"></dl></div>
+    <div class="modal-ft"><button class="btn" onclick="closeOverlay('detailOverlay')">关闭</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- FreeDB 接入 ---------- */
+const API = 'https://freedb.darren.host/api/json-data';
+const OPTION_CODE = 'gym-options';
+const REQ_PARENT  = 'gym-requirement';
+const REC_PARENT  = 'gym-recommend';
+
+const DEFAULT_OPTIONS = {
+  source: ['客户直提 Customer','销售代理 Sales','售后反馈 After-sales','现场员工 Person'],
+  category: ['软件 Software','新设备研发 New Model','其他配套 Other & Support'],
+  product: ['蛋白粉机 / Protein Machine','PWA 应用 / PWA App','管理后台 / Admin Console','智能储物柜 / Smart Locker','无'],
+  targetUsers: ['会员 / Member','教练 / Coach','会员、教练 / Member, Coach','现场员工 / Staff'],
+  priority: ['P0 | 非常需要 ，市场上找不到','P1 | 有需要，市场上有但是不好用','P2 | 有需要，成本过高','P3 | 一般，想要更多选择']
+};
+const OPTION_LABELS = {
+  source:'需求来源 Source', category:'大类 Category', product:'关联产品 Product',
+  targetUsers:'目标用户 Target Users', priority:'急迫性 Priority'
+};
+
+/* ---------- 字段定义（严格对应原表 16 列 A–P） ---------- */
+const FIELDS = [
+  /* ① 客户信息 */
+  {k:'id',           label:'需求编号',        en:'ID',                   type:'text',  group:'customer', ro:true},
+  {k:'customer',     label:'客户/健身房',      en:'Customer',             type:'text',  group:'customer', req:true},
+  {k:'customerDetail',label:'客户详细介绍',    en:'Customer Profile',     type:'textarea',group:'customer', full:true, ph:'公司规模、经营年限、门店数量等'},
+
+  /* ② 需求标题与分类 */
+  {k:'title',        label:'需求标题',        en:'Title',                type:'text',  group:'requirement', req:true, full:true},
+  {k:'source',       label:'需求来源',        en:'Source',               type:'select',group:'requirement', opt:'source'},
+  {k:'category',     label:'需求分类',        en:'Category',             type:'select',group:'requirement', opt:'category'},
+  {k:'product',      label:'关联产品',        en:'Product',              type:'select',group:'requirement', opt:'product'},
+
+  /* ③ 使用场景与目标用户 */
+  {k:'scenario',     label:'使用场景',        en:'Usage Scenario',       type:'textarea',group:'usage', full:true},
+  {k:'targetUsers',  label:'目标用户',        en:'Target Users',         type:'select',group:'usage', opt:'targetUsers'},
+
+  /* ④ 原因与期望 */
+  {k:'reason',       label:'提出需求的原因',   en:'Problem & Reason',     type:'textarea',group:'outcome', full:true},
+  {k:'outcome',      label:'期望效果',        en:'Expected Outcome',     type:'textarea',group:'outcome', full:true},
+
+  /* ⑤ 评估与提交 */
+  {k:'priority',     label:'急迫性',          en:'Priority',             type:'select',group:'submit', opt:'priority'},
+  {k:'budget',       label:'计划预算',        en:'Qty / Budget',         type:'text',  group:'submit', ph:'如：每年 / 3000 美元'},
+  {k:'submittedBy',  label:'提交人',          en:'Submitted By',         type:'text',  group:'submit'},
+  {k:'date',         label:'提交日期',        en:'Date',                 type:'date',  group:'submit'}
+];
+
+let options = JSON.parse(JSON.stringify(DEFAULT_OPTIONS));
+let records = [];
+let editingOpt = 'source';
+let nextId = '001';
+let recommendations = [];
+let recKeySet = new Set();
+let recCountMap = new Map();
+let myIp = null;
+let ipIsReal = false;
+
+/* ---------- 工具 ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => new Date().toISOString().slice(0,10);
+function toast(msg, err){
+  const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.className='toast', 3200);
+}
+async function jfetch(url, opts){
+  const r = await fetch(url, opts);
+  let j; try{ j = await r.json(); }catch(e){ throw new Error('响应不是 JSON（HTTP '+r.status+'）'); }
+  return {ok:r.ok, body:j};
+}
+const jsonHeaders = {'Content-Type':'application/json'};
+
+/* ---------- 初始化 ---------- */
+async function init(){
+  renderForm();
+  try{
+    await loadOptions();
+    $('apiStatus').innerHTML = '<span class="status-dot on"></span>FreeDB 已连接';
+    await loadAll();
+  }catch(e){
+    $('apiStatus').innerHTML = '<span class="status-dot off"></span>连接失败';
+    toast('FreeDB 连接失败：'+e.message, true);
+    renderSelects();
+  }
+}
+
+async function loadOptions(){
+  const {ok, body} = await jfetch(API+'/content/'+OPTION_CODE);
+  if(!ok){
+    // 首次使用：把默认选项写入 FreeDB
+    const res = await jfetch(API, {method:'POST', headers:jsonHeaders, body:JSON.stringify({
+      name:'gym-options-'+Date.now(), code:OPTION_CODE, parent_code:'gym-config', parent_name:'健身房需求池配置',
+      content:JSON.stringify(DEFAULT_OPTIONS), status:1, create_user:'system'
+    })});
+    if(!res.body.success) throw new Error(res.body.error || '初始化选项失败');
+    options = JSON.parse(JSON.stringify(DEFAULT_OPTIONS));
+  }else{
+    options = body;
+  }
+  renderSelects();
+}
+
+async function saveOptions(){
+  collectOptEditor();
+  const list = await jfetch(API+'?parent_code=gym-config');
+  const rec = list.body.data?.find(x => x.code === OPTION_CODE);
+  const payload = {content: JSON.stringify(options), update_user:'web-form'};
+  const res = rec
+    ? await jfetch(API+'/'+rec.id, {method:'PUT', headers:jsonHeaders, body:JSON.stringify(payload)})
+    : await jfetch(API, {method:'POST', headers:jsonHeaders, body:JSON.stringify({
+        name:'gym-options-'+Date.now(), code:OPTION_CODE, parent_code:'gym-config',
+        content:JSON.stringify(options), status:1, create_user:'web-form'})});
+  if(!res.body.success){ toast('保存失败：'+res.body.error, true); return; }
+  renderSelects(); closeOverlay('optOverlay'); toast('选项已保存到 FreeDB');
+}
+
+/* ---------- 表单渲染 ---------- */
+function renderForm(){
+  $('gridCustomer').innerHTML    = fieldsHtml('customer');
+  $('gridRequirement').innerHTML = fieldsHtml('requirement');
+  $('gridUsage').innerHTML       = fieldsHtml('usage');
+  $('gridOutcome').innerHTML     = fieldsHtml('outcome');
+  $('gridSubmit').innerHTML      = fieldsHtml('submit');
+  renderSelects();
+  resetForm();
+}
+function fieldsHtml(group){
+  return FIELDS.filter(f=>f.group===group).map(f=>{
+    const label = `<label for="f_${f.k}">${esc(f.label)} <span class="en">${esc(f.en)}</span>${f.req?'<span class="req">*</span>':''}</label>`;
+    let ctl;
+    if(f.type==='textarea'){
+      ctl = `<textarea id="f_${f.k}" ${f.ph?`placeholder="${esc(f.ph)}"`:''}></textarea>`;
+    }else if(f.type==='select'){
+      ctl = `<div class="ctl-row"><select id="f_${f.k}"></select><button type="button" class="opt-btn" title="编辑选项" onclick="openOptions('${f.opt}')">⚙</button></div>`;
+    }else{
+      ctl = `<input id="f_${f.k}" type="${f.type}" ${f.ro?'readonly':''} ${f.ph?`placeholder="${esc(f.ph)}"`:''}>`;
+    }
+    return `<div class="field ${f.full?'full':''}">${label}${ctl}</div>`;
+  }).join('');
+}
+function renderSelects(){
+  FIELDS.filter(f=>f.type==='select').forEach(f=>{
+    const el = $('f_'+f.k); if(!el) return;
+    const cur = el.value;
+    const opts = options[f.opt] || [];
+    el.innerHTML = '<option value="">— 请选择 —</option>' + opts.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    if(opts.includes(cur)) el.value = cur;
+  });
+}
+function resetForm(){
+  $('reqForm').reset();
+  $('f_date').value = today();
+  $('f_id').value = nextId;
+  $('idPreview').textContent = nextId;
+}
+
+/* ---------- 提交 ---------- */
+async function submitForm(e){
+  e.preventDefault();
+  const title = $('f_title').value.trim();
+  if(!title){ toast('请填写需求标题', true); $('f_title').focus(); return; }
+  const data = {};
+  FIELDS.forEach(f => {
+    const el = $('f_'+f.k);
+    data[f.k] = el ? el.value.trim() : '';
+  });
+  data.id = nextId;
+  data.date = data.date || today();
+
+  const btn = $('submitBtn'); btn.disabled = true; btn.textContent = '提交中…';
+  try{
+    const res = await jfetch(API, {method:'POST', headers:jsonHeaders, body:JSON.stringify({
+      name: 'REQ-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
+      code: nextId,
+      parent_code: REQ_PARENT,
+      parent_name: '健身房场景客户需求池',
+      content: JSON.stringify(data),
+      status: 1,
+      create_user: data.submittedBy || 'web-form'
+    })});
+    if(!res.body.success) throw new Error(res.body.error || '写入失败');
+    toast('需求 '+nextId+' 已提交并存入 FreeDB');
+    await loadAll();
+    resetForm();
+  }catch(err){ toast('提交失败：'+err.message, true); }
+  finally{ btn.disabled = false; btn.textContent = '提交需求'; }
+}
+
+/* ---------- 记录列表 ---------- */
+async function loadRecords(){
+  try{
+    const {body} = await jfetch(API+'?parent_code='+REQ_PARENT);
+    if(!body.success) throw new Error(body.error);
+    records = (body.data || []).map(r=>{
+      let c = {}; try{ c = JSON.parse(r.content || '{}'); }catch(e){}
+      return {...r, fields:c};
+    }).sort((a,b)=> (b.fields.id||'').localeCompare(a.fields.id||''));
+    renderRecords();
+  }catch(e){ toast('读取需求失败：'+e.message, true); }
+}
+function priorityClass(v){ const m = String(v||'').match(/P[0-9]/); return m ? m[0].toLowerCase() : ''; }
+function renderRecords(){
+  $('listBadge').textContent = records.length;
+  const next = Math.max(0, ...records.map(r=>parseInt(r.fields.id)||0)) + 1;
+  nextId = String(next).padStart(3,'0');
+  $('f_id').value = nextId; $('idPreview').textContent = nextId;
+}
+function showDetail(id){
+  const r = records.find(x=>x.id===id); if(!r) return;
+  $('detailTitle').textContent = '需求 '+(r.fields.id||r.code)+' 详情';
+  $('detailBody').innerHTML = FIELDS.map(f=>`<div><dt>${esc(f.label)} · ${esc(f.en)}</dt><dd>${esc(r.fields[f.k]||'—')}</dd></div>`).join('') +
+    `<div><dt>数据库 ID</dt><dd>${r.id} · parent_code=${esc(r.parent_code)}</dd></div>`;
+  $('detailOverlay').classList.add('active');
+}
+
+/* ---------- 列表页 & 推荐（按 IP 去重） ---------- */
+async function switchPage(page){
+  const isList = page === 'list';
+  $('pageForm').style.display = isList ? 'none' : '';
+  $('pageList').style.display = isList ? '' : 'none';
+  $('tabForm').classList.toggle('on', !isList);
+  $('tabList').classList.toggle('on', isList);
+  if(isList){
+    if(!myIp){
+      $('ipInfo').textContent = '正在识别访问 IP…';
+      await getClientIp();
+      showIpInfo();
+    }
+    await loadAll(true);
+  }
+}
+function showIpInfo(){
+  $('ipInfo').textContent = ipIsReal ? ('当前识别 IP：'+myIp) : ('无法识别公网 IP，已按本机标识去重：'+myIp);
+}
+
+async function getClientIp(){
+  if(myIp) return myIp;
+  const sources = [
+    'https://myip.ipip.net/json',
+    'https://api.ipify.org?format=json',
+    'https://ipapi.co/json/',
+    'https://ip.useragentinfo.com/json'
+  ];
+  for(const url of sources){
+    try{
+      const ctrl = new AbortController();
+      const timer = setTimeout(()=>ctrl.abort(), 2500);
+      const r = await fetch(url, {signal:ctrl.signal, cache:'no-store'});
+      clearTimeout(timer);
+      if(!r.ok) continue;
+      const j = await r.json();
+      const cand = j.ip || (j.data && j.data.ip) || j.query;
+      if(cand && /^\d{1,3}(\.\d{1,3}){3}$/.test(String(cand).trim())){
+        myIp = String(cand).trim(); ipIsReal = true; return myIp;
+      }
+    }catch(e){}
+  }
+  let dev = localStorage.getItem('gym-device-id');
+  if(!dev){ dev = 'dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('gym-device-id', dev); }
+  myIp = dev; ipIsReal = false; return myIp;
+}
+function voterKey(reqId){ return String(reqId)+'|'+myIp; }
+
+async function loadRecommendations(){
+  try{
+    const {body} = await jfetch(API+'?parent_code='+REC_PARENT);
+    if(!body.success) throw new Error(body.error);
+    recommendations = body.data || [];
+    recKeySet = new Set(recommendations.map(r=>r.code));
+    recCountMap = new Map();
+    recommendations.forEach(r=>{
+      try{
+        const c = JSON.parse(r.content||'{}');
+        const id = String(c.reqId||'');
+        if(id) recCountMap.set(id, (recCountMap.get(id)||0)+1);
+      }catch(e){}
+    });
+  }catch(e){
+    recommendations = []; recKeySet = new Set(); recCountMap = new Map();
+  }
+}
+
+async function loadAll(alsoRender){
+  await Promise.all([loadRecords(), loadRecommendations()]);
+  if(alsoRender && $('pageList').style.display !== 'none') renderListPage();
+}
+
+function sortedRecords(){
+  const arr = [...records];
+  const mode = $('listSort') ? $('listSort').value : 'hot';
+  const idOf = r => String(r.fields.id || r.code);
+  if(mode === 'new') return arr;
+  if(mode === 'urgent') return arr.sort((a,b)=> String(a.fields.priority||'').localeCompare(String(b.fields.priority||'')) || idOf(b).localeCompare(idOf(a)));
+  return arr.sort((a,b)=> (recCountMap.get(idOf(b))||0)-(recCountMap.get(idOf(a))||0) || idOf(b).localeCompare(idOf(a)));
+}
+
+function renderListPage(){
+  const arr = sortedRecords();
+  if(!arr.length){ $('listBody').innerHTML = '<div class="empty">暂无提交的需求</div>'; return; }
+  $('listBody').innerHTML = arr.map(r=>{
+    const f = r.fields, reqId = String(f.id||r.code);
+    const cnt = recCountMap.get(reqId)||0;
+    const done = myIp ? recKeySet.has(voterKey(reqId)) : false;
+    const pr = f.priority ? `<span class="pill ${priorityClass(f.priority)}">${esc((f.priority||'').split('|')[0].trim())}</span>` : '';
+    return `<div class="req-card">
+      <div class="rc-top"><b>${esc(reqId)}</b><span>${esc(f.date||'')} · ${esc(f.source||'')}</span></div>
+      <div class="rc-title" onclick="showDetail(${r.id})">${esc(f.title||'（无标题）')}</div>
+      <div class="rc-meta"><span>${esc(f.customer||'—')}</span><span>${esc(f.category||'—')}</span><span>${esc(f.product||'—')}</span>${pr}</div>
+      <div class="rc-bot">
+        <span class="rec-stat">推荐 <b>${cnt}</b> 次</span>
+        <button class="rec-btn ${done?'done':''}" data-rec-btn="${r.id}" onclick="doRecommend(${r.id})" ${done?'disabled':''}>${done?'已推荐':'推荐'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function doRecommend(id){
+  const r = records.find(x=>x.id===id); if(!r) return;
+  if(!myIp){ await getClientIp(); showIpInfo(); }
+  const reqId = String(r.fields.id||r.code);
+  const key = voterKey(reqId);
+  if(recKeySet.has(key)){ toast('你的 IP 已推荐过这条需求'); return; }
+  const btn = document.querySelector('[data-rec-btn="'+id+'"]');
+  if(btn) btn.disabled = true;
+  try{
+    const res = await jfetch(API, {method:'POST', headers:jsonHeaders, body:JSON.stringify({
+      name:'REC-'+key, code:key, parent_code:REC_PARENT, parent_name:'健身房需求推荐',
+      content:JSON.stringify({reqId, ip:myIp, realIp:ipIsReal, time:new Date().toISOString()}),
+      status:1, create_user:myIp
+    })});
+    if(!res.body.success){
+      const msg = String(res.body.error||'推荐失败');
+      throw new Error(msg.indexOf('UNIQUE')>=0 ? '你已推荐过这条需求' : msg);
+    }
+    toast('推荐成功');
+    await loadRecommendations();
+    renderListPage();
+  }catch(err){
+    toast('推荐失败：'+err.message, true);
+    if(btn) btn.disabled = false;
+  }
+}
+
+/* ---------- 选项编辑器 ---------- */
+function openOptions(key){
+  editingOpt = key || 'source';
+  $('optTabs').innerHTML = Object.keys(OPTION_LABELS).map(k=>
+    `<button class="tab ${k===editingOpt?'on':''}" onclick="switchOpt('${k}')">${esc(OPTION_LABELS[k])}</button>`).join('');
+  renderOptEditor();
+  $('optOverlay').classList.add('active');
+}
+function switchOpt(key){ editingOpt = key; openOptions(key); }
+function renderOptEditor(){
+  const list = options[editingOpt] || [];
+  $('optEditor').innerHTML =
+    `<div style="font-size:12px;color:var(--muted);margin-bottom:10px">当前选项 <b style="color:var(--ink)">${list.length}</b> 项 · ${esc(OPTION_LABELS[editingOpt])}</div>` +
+    list.map((v,i)=>`<div class="opt-item">
+       <input value="${esc(v)}" data-opt="${i}">
+       <button class="btn mini" onclick="delOpt(${i})">删除</button>
+     </div>`).join('') +
+    `<button class="btn mini" style="margin-top:6px" onclick="addOpt()">＋ 添加选项</button>`;
+}
+function collectOptEditor(){
+  const inputs = $('optEditor').querySelectorAll('input[data-opt]');
+  options[editingOpt] = [...inputs].map(i=>i.value.trim()).filter(Boolean);
+}
+function addOpt(){ collectOptEditor(); options[editingOpt].push('新选项'); renderOptEditor(); }
+function delOpt(i){ collectOptEditor(); options[editingOpt].splice(i,1); renderOptEditor(); }
+function closeOverlay(id){ $(id).classList.remove('active'); }
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click', e=>{ if(e.target===o) o.classList.remove('active'); }));
+
+init();
+</script>
+</body>
+</html>
